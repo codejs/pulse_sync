@@ -78,12 +78,57 @@ skipped until the next event. Paths the walk couldn't read are never tombstoned.
 The UI gets `folderStatusChanged`, `indexUpdated` and `foldersChanged` events
 over `/api/events` and updates its TanStack Query cache from them.
 
+## Sync groups (multi-peer)
+
+A folder is shared by a **sync group**: the set of devices that have the
+folder's id. Groups can have any number of members, and the protocol is
+designed for N peers from the start, even though M2 tests with two.
+
+- **Membership.** Each member stores the group's member list. Changes to it
+  (add, remove) carry a version vector like file changes do, so every member
+  converges on the same list.
+- **Topology.** Peers connect to whichever members they can reach. A full
+  mesh isn't required: index entries carry the *originating* device's
+  version vector, so a change made on A reaches C via B, and B can serve the
+  data to C.
+- **Per-peer state.** For each (folder, peer) we keep the last sequence
+  received from that peer and that peer's index. That answers "who has which
+  version" and "what do I still need".
+- **Fetching.** Missing chunks can come from any connected member that has
+  the needed version, several in parallel.
+- **Introductions.** When a device joins, an existing member introduces it to
+  the others, so it connects directly instead of only through its sponsor.
+  Devices can decline auto-introduced peers.
+- **Removal.** A removed device's changes are no longer accepted for that
+  folder, and members stop sending it data. Files it already has can't be
+  recalled.
+- **Conflicts.** Concurrent edits from any number of devices are detected
+  with version vectors. All members must pick the same winner using a
+  deterministic rule (newest mtime, then device id), so conflict copies don't
+  multiply as the change spreads.
+- **Tombstones.** A deletion record can be dropped only once every member's
+  index shows the deletion.
+- **Modes.** Per-device modes still apply. A receive-only device doesn't
+  announce its own local changes, but can still serve data it holds to other
+  members.
+
 ## Roadmap
 
-- **M2 — two peers on a LAN**: `pulse-net` with iroh; pairing by ticket/QR;
-  folder share offers/accepts; index exchange by sequence; chunk fetching;
-  atomic writes via `.pulse-tmp-*` + rename.
-- **M3 — beyond the LAN**: hole punching + relay, reconnect/resume.
-- **M4 — UI**: devices page, transfer progress, pairing QR.
-- **M5 — robustness**: conflict copies, versioning/trash in `.pulse/`,
-  bandwidth limits, case-insensitive filesystem handling, symlink policy.
+- **M2: two peers on a LAN (N-ready data model).** `pulse-net` on iroh;
+  pairing by ticket/QR; folder share offers and accepts; index exchange by
+  sequence; chunk fetching; atomic writes via `.pulse-tmp-*` and rename; a
+  protocol version in the handshake; `pulsed service install`. Per-peer state
+  is stored per (folder, device), never as "the other side".
+- **M3: multi-peer sync groups.** Group membership with versioned member
+  lists; introductions; transitive propagation; multi-source chunk fetching;
+  per-peer sync progress; removing a device; deterministic conflict winners;
+  tombstone cleanup once all members have seen a deletion. Tested with 3 to 5
+  daemons doing random edits and checking that all converge.
+- **M4: beyond the LAN.** Hole punching and relay fallback; reconnect and
+  resume; members on different networks syncing through whichever peers are
+  reachable.
+- **M5: UI.** Devices page; group membership per folder (who has it, how far
+  along each member is); pairing QR; folder invites; transfer progress.
+- **M6: robustness.** Conflict copies surfaced in the UI; versioning and
+  trash in `.pulse/`; bandwidth limits; case-insensitive filesystems; symlink
+  policy; Unicode filename normalization.
