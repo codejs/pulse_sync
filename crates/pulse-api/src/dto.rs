@@ -16,6 +16,8 @@ pub struct ErrorResponse {
 pub struct HealthResponse {
     pub version: String,
     pub device_id: String,
+    /// Direct addresses of the p2p endpoint that LAN peers can dial.
+    pub p2p_addrs: Vec<String>,
 }
 
 /// A folder with its live status and index statistics.

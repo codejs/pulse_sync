@@ -30,6 +30,7 @@ mime_guess = { workspace = true, optional = true }
 pulse-api.workspace = true
 pulse-core.workspace = true
 pulse-fs.workspace = true
+pulse-net.workspace = true
 pulse-store.workspace = true
 rust-embed = { workspace = true, optional = true }
 tokio.workspace = true

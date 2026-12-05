@@ -17,6 +17,7 @@ use axum::middleware;
 use pulse_core::DeviceId;
 use pulse_core::events::Event;
 use pulse_fs::FolderManager;
+use pulse_net::Net;
 use pulse_store::Store;
 use tokio::sync::broadcast;
 
@@ -29,6 +30,8 @@ pub struct AppState {
     pub manager: FolderManager,
     pub events: broadcast::Sender<Event>,
     pub device_id: DeviceId,
+    /// The p2p endpoint; `None` when it isn't running (e.g. in tests).
+    pub net: Option<Net>,
     pub api_token: Arc<str>,
     /// The daemon's own data directory; folders may not overlap it.
     pub data_dir: PathBuf,

@@ -1,0 +1,22 @@
+[package]
+name = "pulse-net"
+description = "Peer-to-peer transport: the iroh endpoint and the protocols spoken over it."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+iroh.workspace = true
+iroh-mdns-address-lookup.workspace = true
+pulse-core.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+ed25519-dalek.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

@@ -11,6 +11,7 @@ axum.workspace = true
 directories.workspace = true
 pulse-core.workspace = true
 pulse-fs.workspace = true
+pulse-net.workspace = true
 pulse-store.workspace = true
 serde.workspace = true
 serde_json.workspace = true

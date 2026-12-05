@@ -34,6 +34,7 @@ async fn harness() -> Harness {
         manager,
         events,
         device_id,
+        net: None,
         api_token: Arc::from(TOKEN),
         data_dir: data_path.clone(),
     };
