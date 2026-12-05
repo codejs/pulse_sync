@@ -16,9 +16,29 @@ The UI is a client of the local daemon only.
 | `pulse-core` | Ids, models, version vectors, FastCDC chunking + BLAKE3. Pure, no I/O. | — |
 | `pulse-store` | SQLite schema and queries (sqlx, embedded migrations). | core |
 | `pulse-fs` | Scanner, `.pulseignore`, watcher, `FolderManager` runners. | core, store |
-| `pulse-api` | axum REST + WebSocket, auth, DTOs exported to TS. | core, store, fs |
+| `pulse-api` | axum REST + WebSocket, auth, DTOs exported to TS. | core, store, fs, net |
 | `pulse-sync` | `pulsed` binary: config, secrets, wiring, embedded UI. | all |
-| `pulse-net` *(M2)* | iroh endpoint, pairing, index exchange, chunk transfer. | core, store |
+| `pulse-net` | iroh endpoint; from M2 also pairing, index exchange, chunk transfer. | core (store from #3) |
+
+## Peer transport
+
+`pulse-net` runs one iroh endpoint per daemon. The endpoint's secret key is
+the device key, so its endpoint id *is* the device id: dialing a `DeviceId`
+reaches that device, and QUIC/TLS proves the remote holds the key.
+
+- **ALPN** `pulse/1`. The number changes only for breaking changes; finer
+  version negotiation happens in the handshake.
+- **LAN-only in M2.** Peers find each other with mDNS
+  (`iroh-mdns-address-lookup`). No relays, and nothing is published to outside
+  servers (iroh's `Minimal` preset with `RelayMode::Disabled`). iroh's
+  `portmapper` and `metrics` features are off. Relays and hole punching are M4.
+- **Binding.** UDP on all interfaces (unlike the loopback-only API), on a free
+  port unless `--p2p-port` / `PULSE_P2P_PORT` is set. `--no-mdns` turns
+  discovery off. `/api/health` reports the endpoint's direct addresses.
+- **macOS** needs the Local Network permission for mDNS; without it multicast
+  sends fail with "No route to host" and peers can only be dialed by address.
+- Until pairing (#3) adds known devices, the only protocol served is a
+  placeholder `ping` → `pong`, which is why accepting any peer is safe for now.
 
 ## Identity and local security
 
